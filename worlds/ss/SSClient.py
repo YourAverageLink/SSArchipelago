@@ -306,9 +306,9 @@ class AsyncWiiMemoryClient:
         else:
             raise Exception(f"Slot read failed.")
     
-    async def give_item(self, item_id, timeout=2) -> APStatusReport:
+    async def give_item(self, item_id, expected_index, timeout=2) -> APStatusReport:
         """(Try to) tell the Wii to give the player an item (& recv new status report)."""
-        payload = struct.pack('>BB', 0x08, item_id)
+        payload = struct.pack('>BHB', 0x08, expected_index, item_id)
         
         response = await self._send_command_queued(payload, timeout)
         
@@ -833,7 +833,7 @@ class SSContext(CommonContext):
 
         # Read the item slot, and place the item here if the slot is empty.
         # When the game confirms the player received the item, it'll clear out this slot again.
-        self.status_report = await self.wii_memory_client.give_item(item_id)
+        self.status_report = await self.wii_memory_client.give_item(item_id, curr_expected)
 
         # If unable to give the item, then the last received item would have changed.
         return self.status_report.last_received_item > curr_expected
